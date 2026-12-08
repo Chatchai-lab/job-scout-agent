@@ -148,7 +148,7 @@ const store = {
 };
 const ORDER = ["angebot", "interview", "beworben", "paket", "gemerkt", "absage", "besetzt"];
 const TITLES = { apps: "Bewerbungen", jobs: "Stellen", status: "Status" };
-const state = { data: null, detail: null, tab: "apps", filter: "all", query: "", appFilter: "all", appSort: "status" };
+const state = { data: null, detail: null, tab: "apps", filter: "all", query: "", appQuery: "", appFilter: "all", appSort: "status" };
 const $ = (id) => document.getElementById(id);
 
 function h(tag, attrs, ...kids) {
@@ -242,31 +242,47 @@ function renderApps() {
   sort.value = state.appSort;
   sort.addEventListener("change", () => { state.appSort = sort.value; render(); });
   view.append(sort);
+  const search = h("input", { type: "search", placeholder: "Stichwort suchen (Firma, Stelle, Status)", "aria-label": "Suche in Bewerbungen", value: state.appQuery });
+  search.style.marginTop = "8px";
+  view.append(search);
+  const list = h("div", {});
+  view.append(list);
 
-  const shown = applications.filter((a) =>
-    state.appFilter === "all" || (state.appFilter === "closed" ? a.closed : a.status === state.appFilter));
   // An open application whose posting is gone moves to the end; interviews, offers and
   // rejections stay where they are, because they are about the person, not the posting.
   const stale = (a) => a.closed && ["beworben", "paket", "gemerkt"].includes(a.status);
-  if (state.appSort === "status" && state.appFilter === "all") {
-    for (const status of present) {
-      const group = shown.filter((x) => x.status === status && !stale(x));
-      if (!group.length) continue;
-      view.append(h("div", { class: "group" }, `${statusLabels[status].icon} ${statusLabels[status].label}`));
-      for (const a of group) view.append(appCard(a));
+  const words = () => state.appQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = (a) => `${a.company} ${a.title} ${statusLabels[a.status]?.label ?? a.status}${a.closed ? " geschlossen" : ""}`.toLowerCase();
+  function fill() {
+    const q = words();
+    const shown = applications.filter((a) =>
+      (state.appFilter === "all" || (state.appFilter === "closed" ? a.closed : a.status === state.appFilter))
+      && q.every((w) => hay(a).includes(w)));
+    const out = [];
+    if (!shown.length) {
+      out.push(h("p", { class: "empty" }, "Keine Treffer."));
+    } else if (state.appSort === "status" && state.appFilter === "all") {
+      for (const status of present) {
+        const group = shown.filter((x) => x.status === status && !stale(x));
+        if (!group.length) continue;
+        out.push(h("div", { class: "group" }, `${statusLabels[status].icon} ${statusLabels[status].label}`));
+        for (const a of group) out.push(appCard(a));
+      }
+      const gone = shown.filter(stale).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+      if (gone.length) {
+        out.push(h("div", { class: "group" }, "⚠️ Stelle geschlossen"));
+        for (const a of gone) out.push(appCard(a));
+      }
+    } else {
+      const byOrder = state.appSort === "company"
+        ? (a, b) => a.company.localeCompare(b.company, "de")
+        : (a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt));
+      for (const a of [...shown].sort((a, b) => Number(stale(a)) - Number(stale(b)) || byOrder(a, b))) out.push(appCard(a));
     }
-    const gone = shown.filter(stale).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-    if (gone.length) {
-      view.append(h("div", { class: "group" }, "⚠️ Stelle geschlossen"));
-      for (const a of gone) view.append(appCard(a));
-    }
-    return view;
+    list.replaceChildren(...out);
   }
-  const byOrder = state.appSort === "company"
-    ? (a, b) => a.company.localeCompare(b.company, "de")
-    : (a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt));
-  const sorted = [...shown].sort((a, b) => Number(stale(a)) - Number(stale(b)) || byOrder(a, b));
-  for (const a of sorted) view.append(appCard(a));
+  search.addEventListener("input", () => { state.appQuery = search.value; fill(); });
+  fill();
   return view;
 }
 
