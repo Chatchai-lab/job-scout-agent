@@ -96,19 +96,19 @@ nav button[aria-current="page"] { color: var(--accent); font-weight: 700; }
   header { order: 0; }
   nav { order: 1; }
   main { order: 2; width: 100%; }
-  header { padding: 18px max(24px, calc((100vw - 1200px) / 2)) 8px; }
+  header { padding: 18px 32px 8px; }
   main { max-width: 760px; padding: 0 24px 24px; }
-  main.wide { max-width: 1200px; }
+  main.wide { max-width: none; padding: 0 32px 24px; }
   nav { position: sticky; top: 64px; bottom: auto; z-index: 4; justify-content: center; gap: 6px; background: var(--bg);
     border-top: 0; border-bottom: 1px solid var(--line); padding: 0 24px 8px; }
   nav button { flex: none; flex-direction: row; gap: 8px; font-size: 15px; padding: 8px 18px; border-radius: 999px; }
   nav button span { font-size: 18px; }
   nav button[aria-current="page"] { background: var(--chip); }
   .toast { left: 50%; right: auto; bottom: 24px; transform: translateX(-50%); min-width: 280px; }
-  .split { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .split { display: grid; grid-template-columns: clamp(360px, 30vw, 560px) minmax(0, 1fr); gap: 32px; align-items: start; }
   .pane-list, .pane-detail { min-width: 0; }
-  .pane-list { max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 4px; position: sticky; top: 124px; }
-  .pane-detail { max-height: calc(100vh - 150px); overflow-y: auto; position: sticky; top: 124px; }
+  .pane-list { max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 8px; position: sticky; top: 124px; }
+  .pane-detail { max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 8px; position: sticky; top: 124px; }
   .pane-detail .back { display: none; }
   .card[role="button"] { cursor: pointer; }
   .card[role="button"]:hover { border-color: var(--accent); }
