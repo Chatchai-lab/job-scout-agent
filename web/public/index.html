@@ -86,6 +86,33 @@ nav button span { font-size: 22px; line-height: 1; }
 nav button[aria-current="page"] { color: var(--accent); font-weight: 700; }
 #login { padding: 64px 24px; max-width: 420px; margin: 0 auto; }
 [hidden] { display: none !important; }
+.card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.split { display: block; }
+.pane-detail .placeholder { color: var(--muted); text-align: center; padding: 64px 16px; }
+/* Laptop: header and tabs on top, the list and the open application side by side. */
+@media (min-width: 1000px) {
+  body { padding-bottom: 24px; }
+  #app { display: flex; flex-direction: column; }
+  header { order: 0; }
+  nav { order: 1; }
+  main { order: 2; width: 100%; }
+  header { padding: 18px max(24px, calc((100vw - 1200px) / 2)) 8px; }
+  main { max-width: 760px; padding: 0 24px 24px; }
+  main.wide { max-width: 1200px; }
+  nav { position: sticky; top: 64px; bottom: auto; z-index: 4; justify-content: center; gap: 6px; background: var(--bg);
+    border-top: 0; border-bottom: 1px solid var(--line); padding: 0 24px 8px; }
+  nav button { flex: none; flex-direction: row; gap: 8px; font-size: 15px; padding: 8px 18px; border-radius: 999px; }
+  nav button span { font-size: 18px; }
+  nav button[aria-current="page"] { background: var(--chip); }
+  .toast { left: 50%; right: auto; bottom: 24px; transform: translateX(-50%); min-width: 280px; }
+  .split { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .pane-list, .pane-detail { min-width: 0; }
+  .pane-list { max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 4px; position: sticky; top: 124px; }
+  .pane-detail { max-height: calc(100vh - 150px); overflow-y: auto; position: sticky; top: 124px; }
+  .pane-detail .back { display: none; }
+  .card[role="button"] { cursor: pointer; }
+  .card[role="button"]:hover { border-color: var(--accent); }
+}
 </style>
 </head>
 <body>
@@ -183,7 +210,7 @@ function appCard(a) {
       a.closed ? [h("span", { class: "badge closed" }, "Stelle geschlossen"), " "] : null,
       [a.appliedAt ? `Beworben ${date(a.appliedAt)}` : `Aktualisiert ${date(a.updatedAt)}`, a.hasPackage ? "📦 Paket" : ""].filter(Boolean).join(" · ")),
   ];
-  const card = h("div", { class: "card" + (a.closed ? " is-closed" : ""), role: "button", tabindex: "0" }, body);
+  const card = h("div", { class: "card" + (a.closed ? " is-closed" : "") + (state.detail === a.id ? " selected" : ""), role: "button", tabindex: "0" }, body);
   card.addEventListener("click", () => { location.hash = `#/app/${a.id}`; });
   return card;
 }
@@ -472,8 +499,40 @@ function routeFromHash() {
   state.detail = m ? m[1] : null;
 }
 
+const wideQuery = window.matchMedia("(min-width: 1000px)");
+
+// On a laptop the Bewerbungen tab shows the list and the open application side by side.
+async function renderSplit(id) {
+  const d = state.data;
+  $("head-title").textContent = TITLES.apps;
+  $("head-sub").textContent = `${d.applications.length} Einträge`;
+  document.querySelectorAll("nav button").forEach((b) => {
+    if (b.dataset.tab === "apps") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  const list = h("div", { class: "pane-list" }, renderApps());
+  const detail = h("div", { class: "pane-detail" }, id ? [] : h("p", { class: "placeholder" }, "Wähle links eine Bewerbung."));
+  const listScroll = $("view").querySelector(".pane-list")?.scrollTop ?? 0;
+  const detailScroll = $("view").querySelector(".pane-detail")?.scrollTop ?? 0;
+  const content = id ? await renderDetail(id) : null;
+  if (state.detail !== id) return;
+  if (content) detail.append(content);
+  $("view").className = "wide";
+  $("view").replaceChildren(h("div", { class: "split" }, list, detail));
+  list.scrollTop = listScroll;
+  if (id && keepDetail === id) detail.scrollTop = detailScroll;
+  keepDetail = id;
+}
+let keepDetail = null;
+
 async function render(keepScroll = false) {
   routeFromHash();
+  const wide = wideQuery.matches;
+  if (wide && (state.detail || state.tab === "apps")) {
+    state.tab = "apps";
+    await renderSplit(state.detail);
+    return;
+  }
+  $("view").className = "";
   if (state.detail) {
     $("head-title").textContent = "Bewerbung";
     $("head-sub").textContent = "";
@@ -499,6 +558,7 @@ document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click
   if (state.data) { render(); window.scrollTo(0, 0); }
 }));
 window.addEventListener("hashchange", () => { if (state.data) render(); });
+wideQuery.addEventListener("change", () => { if (state.data) render(); });
 $("refresh").addEventListener("click", load);
 $("login-form").addEventListener("submit", (e) => { e.preventDefault(); store.set("pw", $("pw").value); $("pw").value = ""; load(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && store.get("pw")) load(); });
