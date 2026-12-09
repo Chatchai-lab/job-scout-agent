@@ -187,8 +187,14 @@ WORKING_STUDENT_NOTE = """\
 WERKSTUDENTENSTELLE: Der Kandidat bewirbt sich neben dem Studium (B.Sc. Informatik, Hochschule \
 Darmstadt, Abschluss Februar 2027) auf eine Teilzeitstelle. Abweichend von den Regeln oben:
 - cover_letter: Nenne statt des Vollzeitstarts im März 2027 die Verfügbarkeit aus \
-target.availability_werkstudent im Profil (Stunden pro Woche, Start). Erwähne das laufende \
-Studium und den Bezug der Stelle zum Studium. Erfinde keine Verfügbarkeit.
+target.availability_werkstudent im Profil (Stunden pro Woche, Start). Der Kandidat will \
+Werkstudent sein. Schreibe NICHT, dass er bald den Bachelor abschließt und danach fest arbeiten \
+will, und nenne weder den Abschluss im Februar 2027 noch einen Vollzeitstart. Erwähne das \
+laufende Studium und den Bezug der Stelle zum Studium. Erfinde keine Verfügbarkeit.
+- Master: Abweichend von der Regel oben darf der Brief das geplante Masterstudium \
+(target.master im Profil) in einem Halbsatz nennen, aber nur wenn es zur Stelle passt (z. B. \
+längere Laufzeit, Mehrjahresperspektive, Stelle verlangt Einschreibung). Sonst erwähne den Master \
+gar nicht.
 - headline: "Informatikstudent (B.Sc.)" plus Fachgebiet der Stelle, höchstens 6 Wörter.
 - summary: erster Satz beginnt mit "Informatikstudent (B.Sc. …, Hochschule Darmstadt)".
 """
